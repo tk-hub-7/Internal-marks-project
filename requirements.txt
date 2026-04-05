@@ -10,3 +10,6 @@ gunicorn
 pyopenssl
 requests
 werkzeug
+openpyxl
+pandas
+seaborn
