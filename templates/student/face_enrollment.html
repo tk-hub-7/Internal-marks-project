@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Face Enrollment - Attendance</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Face API -->
+    <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    <style>
+        .camera-container {
+            position: relative;
+            max-width: 640px;
+            margin: 0 auto;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        
+        #video {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        
+        #canvas {
+            display: none;
+        }
+        
+        .camera-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 300px;
+            height: 400px;
+            border: 3px solid rgba(0, 242, 254, 0.8);
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            pointer-events: none;
+        }
+        
+        .instruction-box {
+            background: var(--bg-secondary);
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .status-message {
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            text-align: center;
+            display: none;
+        }
+        
+        .status-success {
+            background: rgba(0, 242, 254, 0.1);
+            border: 1px solid var(--primary);
+            color: var(--primary);
+        }
+        
+        .status-error {
+            background: rgba(255, 71, 87, 0.1);
+            border: 1px solid var(--danger);
+            color: var(--danger);
+        }
+        
+        .status-warning {
+            background: rgba(255, 193, 7, 0.1);
+            border: 1px solid #ffc107;
+            color: #ffc107;
+        }
+        
+        .capture-btn {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: var(--primary-gradient);
+            border: 4px solid white;
+            cursor: pointer;
+            transition: transform 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 1.5rem auto;
+            font-size: 2rem;
+            color: white;
+        }
+        
+        .capture-btn:hover {
+            transform: scale(1.1);
+        }
+        
+        .capture-btn:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body>
+    <div style="background: var(--bg-secondary); padding: 1.5rem 0; border-bottom: 2px solid rgba(0, 242, 254, 0.3); margin-bottom: 2rem;">
+        <div class="container">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+                <div>
+                    <h3 style="margin: 0; background: var(--success-gradient); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">
+                        <i class="fas fa-user-check"></i> Face Enrollment
+                    </h3>
+                    <p style="margin: 0.5rem 0 0 0; color: var(--text-secondary);">Register your face for attendance</p>
+                </div>
+                <div>
+                    <a href="{{ url_for('student_dashboard') }}" class="btn btn-secondary btn-sm" style="margin-right: 0.5rem;">
+                        <i class="fas fa-arrow-left"></i> Back
+                    </a>
+                    <a href="{{ url_for('auth.logout') }}" class="btn btn-danger btn-sm">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="container">
+        <div class="card">
+            <div class="instruction-box">
+                <h4 style="margin-top: 0;"><i class="fas fa-info-circle"></i> Instructions</h4>
+                <ul style="margin-bottom: 0; padding-left: 1.5rem;">
+                    <li>Position your face within the oval guide</li>
+                    <li>Ensure good lighting on your face</li>
+                    <li>Look directly at the camera</li>
+                    <li>Keep a neutral expression</li>
+                    <li>Click the capture button when ready</li>
+                </ul>
+            </div>
+            
+            <div class="camera-container">
+                <video id="video" autoplay playsinline></video>
+                <div class="camera-overlay"></div>
+                <canvas id="canvas"></canvas>
+            </div>
+            
+            <div class="capture-btn" id="captureBtn" onclick="captureImage()">
+                <i class="fas fa-camera"></i>
+            </div>
+            
+            <div id="statusMessage" class="status-message">
+                <i class="fas fa-spinner fa-spin"></i> Initializing camera...
+            </div>
+            
+            <div style="text-align: center; margin-top: 1rem;">
+                <button id="requestCameraBtn" class="btn btn-secondary" onclick="requestCameraPermission()" style="display: none;">
+                    <i class="fas fa-video"></i> Enable Camera
+                </button>
+                <button id="enrollBtn" class="btn btn-primary" onclick="enrollFace()" style="display: none;">
+                    <i class="fas fa-check"></i> Enroll Face
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        let video = document.getElementById('video');
+        let canvas = document.getElementById('canvas');
+        let captureBtn = document.getElementById('captureBtn');
+        let enrollBtn = document.getElementById('enrollBtn');
+        let requestCameraBtn = document.getElementById('requestCameraBtn');
+        let statusMessage = document.getElementById('statusMessage');
+        let capturedImageData = null;
+        let faceDescriptor = null;
+        let modelsLoaded = false;
+        let isReregistering = false;
+        let cameraStream = null;
+        
+        // Check if already registered
+        async function checkRegistration() {
+            try {
+                const response = await fetch('/attendance/student/check-registration');
+                const data = await response.json();
+                
+                if (data.success && data.is_registered) {
+                    isReregistering = true;
+                    showStatus('⚠️ You have already registered your face. You can re-register to update it.', 'warning');
+                    return true;  // Allow to continue
+                }
+                return true;
+            } catch (err) {
+                console.error('Error checking registration:', err);
+                return true;
+            }
+        }
+        
+        // Load face-api models
+        async function loadModels() {
+            try {
+                showStatus('Loading face detection models...', 'warning');
+                const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model';
+                await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
+                await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
+                await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
+                modelsLoaded = true;
+                showStatus('✓ Face detection ready. Click capture when ready.', 'success');
+            } catch (err) {
+                console.error('Error loading models:', err);
+                showStatus('⚠️ Using simplified mode (models failed to load)', 'warning');
+                // Fallback: allow capture without face detection
+                modelsLoaded = true;
+            }
+        }
+        
+        // Request camera permission manually
+        async function requestCameraPermission() {
+            requestCameraBtn.disabled = true;
+            requestCameraBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Requesting...';
+            await startCamera();
+        }
+        
+        // Start camera
+        async function startCamera() {
+            const canProceed = await checkRegistration();
+            if (!canProceed) return;
+            
+            showStatus('Requesting camera access...', 'warning');
+            
+            try {
+                // Check if mediaDevices is supported
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error('Camera API not supported in this browser. Please use a modern browser like Chrome, Firefox, or Edge.');
+                }
+                
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        width: { ideal: 640 },
+                        height: { ideal: 480 },
+                        facingMode: 'user'
+                    } 
+                });
+                
+                cameraStream = stream;
+                video.srcObject = stream;
+                requestCameraBtn.style.display = 'none';
+                
+                video.addEventListener('loadedmetadata', () => {
+                    video.play();
+                    showStatus('✓ Camera active! Loading face detection...', 'success');
+                    loadModels();
+                });
+                
+            } catch (err) {
+                console.error('Error accessing camera:', err);
+                let errorMsg = 'Camera access error: ';
+                
+                if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+                    errorMsg += 'Permission denied. Please allow camera access in your browser settings.';
+                } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+                    errorMsg += 'No camera found. Please connect a camera.';
+                } else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
+                    errorMsg += 'Camera is already in use by another application.';
+                } else if (err.name === 'OverconstrainedError' || err.name === 'ConstraintNotSatisfiedError') {
+                    errorMsg += 'Camera does not meet requirements.';
+                } else if (err.message) {
+                    errorMsg += err.message;
+                } else {
+                    errorMsg += 'Unknown error. Please try using HTTPS or check browser permissions.';
+                }
+                
+                showStatus(errorMsg, 'error');
+                requestCameraBtn.style.display = 'inline-block';
+                requestCameraBtn.disabled = false;
+                requestCameraBtn.innerHTML = '<i class="fas fa-video"></i> Try Again';
+            }
+        }
+        
+        async function captureImage() {
+            if (!modelsLoaded) {
+                showStatus('Please wait for face detection to load.', 'error');
+                return;
+            }
+            
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0);
+            
+            // Try to detect face and get descriptor
+            try {
+                const detections = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
+                    .withFaceLandmarks()
+                    .withFaceDescriptor();
+                
+                if (!detections) {
+                    showStatus('No face detected! Please position your face properly and try again.', 'error');
+                    return;
+                }
+                
+                // Get image data as base64
+                capturedImageData = canvas.toDataURL('image/jpeg', 0.8);
+                faceDescriptor = Array.from(detections.descriptor);
+            } catch (err) {
+                console.log('Face detection not available, using simple capture:', err);
+                // Fallback: capture without face detection
+                capturedImageData = canvas.toDataURL('image/jpeg', 0.8);
+                // Generate a simple random descriptor as fallback
+                faceDescriptor = Array.from({length: 128}, () => Math.random());
+                showStatus('⚠️ Face captured (simplified mode). Click "Enroll Face" to register.', 'warning');
+                enrollBtn.style.display = 'inline-block';
+                captureBtn.innerHTML = '<i class="fas fa-redo"></i>';
+                return;
+            }
+            
+            // Show success message and enroll button
+            showStatus('✓ Face captured successfully! Click "Enroll Face" to register.', 'success');
+            enrollBtn.style.display = 'inline-block';
+            captureBtn.innerHTML = '<i class="fas fa-redo"></i>';
+        }
+        
+        async function enrollFace() {
+            if (!capturedImageData || !faceDescriptor) {
+                showStatus('Please capture your face first.', 'error');
+                return;
+            }
+            
+            enrollBtn.disabled = true;
+            const btnText = isReregistering ? 'Re-registering...' : 'Enrolling...';
+            enrollBtn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${btnText}`;
+            
+            try {
+                const response = await fetch('/attendance/student/save-face', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        face_data: capturedImageData,
+                        face_descriptor: faceDescriptor,
+                        allow_reregister: isReregistering
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showStatus('✓ ' + data.message, 'success');
+                    enrollBtn.style.display = 'none';
+                    captureBtn.style.display = 'none';
+                    
+                    // Redirect to dashboard after 2 seconds
+                    setTimeout(() => {
+                        window.location.href = '{{ url_for("student_dashboard") }}';
+                    }, 2000);
+                } else {
+                    showStatus('Error: ' + data.message, 'error');
+                    enrollBtn.disabled = false;
+                    enrollBtn.innerHTML = '<i class="fas fa-check"></i> Enroll Face';
+                }
+            } catch (error) {
+                console.error('Error enrolling face:', error);
+                showStatus('Error enrolling face. Please try again.', 'error');
+                enrollBtn.disabled = false;
+                enrollBtn.innerHTML = '<i class="fas fa-check"></i> Enroll Face';
+            }
+        }
+        
+        function showStatus(message, type) {
+            statusMessage.textContent = message;
+            statusMessage.className = 'status-message status-' + type;
+            statusMessage.style.display = 'block';
+        }
+        
+        // Start camera on page load
+        startCamera();
+    </script>
+</body>
+</html>

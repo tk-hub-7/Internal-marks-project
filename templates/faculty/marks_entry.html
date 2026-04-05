@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Marks Entry</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div style="background: var(--bg-secondary); padding: 1.5rem 0; border-bottom: 2px solid rgba(79, 172, 254, 0.3); margin-bottom: 2rem;">
+        <div class="container">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+                <div>
+                    <h3 style="margin: 0; background: var(--primary-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                        <i class="fas fa-edit"></i> Marks Entry
+                    </h3>
+                </div>
+                <div>
+                    <a href="{{ url_for('faculty_dashboard') }}" class="btn btn-secondary btn-sm" style="margin-right: 0.5rem;">
+                        <i class="fas fa-arrow-left"></i> Back
+                    </a>
+                    <a href="{{ url_for('auth.logout') }}" class="btn btn-danger btn-sm">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="container">
+        <div class="card">
+            <h4><i class="fas fa-filter"></i> Select Subject</h4>
+            <div class="row">
+                <div class="col-4">
+                    <div class="form-group">
+                        <label class="form-label">Branch</label>
+                        <select class="form-control" id="branch">
+                            <option value="">Select Branch</option>
+                            <option value="CSE">CSE</option>
+                            <option value="CSD">CSD</option>
+                            <option value="IT">IT</option>
+                            <option value="EEE">EEE</option>
+                            <option value="ECE">ECE</option>
+                            <option value="CIVIL">CIVIL</option>
+                            <option value="MECH">MECH</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="form-group">
+                        <label class="form-label">Semester</label>
+                        <select class="form-control" id="year">
+                            <option value="">Select Semester</option>
+                            <option value="1-1">1-1</option>
+                            <option value="1-2">1-2</option>
+                            <option value="2-1">2-1</option>
+                            <option value="2-2">2-2</option>
+                            <option value="3-1">3-1</option>
+                            <option value="3-2">3-2</option>
+                            <option value="4-1">4-1</option>
+                            <option value="4-2">4-2</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="form-group">
+                        <label class="form-label">Subject</label>
+                        <select class="form-control" id="subject">
+                            <option value="">Select Subject</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <button onclick="loadStudents()" class="btn btn-primary btn-block">
+                <i class="fas fa-users"></i> Load Students
+            </button>
+        </div>
+        <div id="marksTable" style="margin-top: 2rem;"></div>
+    </div>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        let currentSubjectId = null;
+        
+        document.getElementById('branch').addEventListener('change', loadSubjects);
+        document.getElementById('year').addEventListener('change', loadSubjects);
+        
+        async function loadSubjects() {
+            const branch = document.getElementById('branch').value;
+            const year = document.getElementById('year').value;
+            
+            if (!branch || !year) return;
+            
+            const result = await apiCall('/subjects/list', 'POST', { branch, year });
+            if (result.success) {
+                const select = document.getElementById('subject');
+                select.innerHTML = '<option value="">Select Subject</option>';
+                result.subjects.forEach(s => {
+                    select.innerHTML += `<option value="${s.id}">${s.subject_name} (${s.subject_code})</option>`;
+                });
+            }
+        }
+        
+        async function loadStudents() {
+            const branch = document.getElementById('branch').value;
+            const year = document.getElementById('year').value;
+            const subjectId = document.getElementById('subject').value;
+            
+            if (!branch || !year || !subjectId) {
+                showAlert('Please select all fields', 'error');
+                return;
+            }
+            
+            currentSubjectId = subjectId;
+            const result = await apiCall('/marks/students', 'POST', { branch, year, subject_id: subjectId });
+            
+            if (result.success) {
+                displayMarksTable(result.students);
+            }
+        }
+        
+        function displayMarksTable(students) {
+            const container = document.getElementById('marksTable');
+            if (students.length === 0) {
+                container.innerHTML = '<div class="card"><p style="text-align: center; color: var(--text-secondary);">No students found</p></div>';
+                return;
+            }
+            
+            let html = '<div class="card"><h4>Enter Marks (0-30 for each mid)</h4><form id="marksForm"><table class="table"><thead><tr><th>Roll Number</th><th>Name</th><th>Mid-1</th><th>Mid-2</th></tr></thead><tbody>';
+            
+            students.forEach(student => {
+                html += `<tr>
+                    <td>${student.roll_number}</td>
+                    <td>${student.name}</td>
+                    <td><input type="number" class="form-control" min="0" max="30" value="${student.mid1_marks || 0}" data-student="${student.id}" data-type="mid1"></td>
+                    <td><input type="number" class="form-control" min="0" max="30" value="${student.mid2_marks || 0}" data-student="${student.id}" data-type="mid2"></td>
+                </tr>`;
+            });
+            
+            html += '</tbody></table><button type="submit" class="btn btn-success btn-block"><i class="fas fa-save"></i> Save Marks</button></form></div>';
+            container.innerHTML = html;
+            
+            document.getElementById('marksForm').addEventListener('submit', saveMarks);
+        }
+        
+        async function saveMarks(e) {
+            e.preventDefault();
+            const inputs = document.querySelectorAll('#marksForm input[type="number"]');
+            const marksData = [];
+            
+            inputs.forEach(input => {
+                const studentId = input.dataset.student;
+                const type = input.dataset.type;
+                const value = parseInt(input.value) || 0;
+                
+                let existing = marksData.find(m => m.student_id == studentId);
+                if (!existing) {
+                    existing = { student_id: studentId, mid1_marks: 0, mid2_marks: 0 };
+                    marksData.push(existing);
+                }
+                
+                if (type === 'mid1') existing.mid1_marks = value;
+                if (type === 'mid2') existing.mid2_marks = value;
+            });
+            
+            const result = await apiCall('/marks/save', 'POST', {
+                subject_id: currentSubjectId,
+                marks_data: marksData
+            });
+            
+            if (result.success) {
+                showAlert(result.message, 'success');
+            }
+        }
+    </script>
+</body>
+</html>

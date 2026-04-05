@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Registration Form</title>
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .form-container {
+            max-width: 640px;
+            margin: 0 auto;
+        }
+
+        .form-header {
+            background: white;
+            border-radius: 8px 8px 0 0;
+            border-top: 10px solid #4285f4;
+            padding: 24px;
+            margin-bottom: 12px;
+        }
+
+        .form-title {
+            font-family: 'Google Sans', sans-serif;
+            font-size: 32px;
+            font-weight: 400;
+            color: #202124;
+            margin-bottom: 8px;
+        }
+
+        .form-description {
+            font-size: 14px;
+            color: #5f6368;
+            line-height: 1.6;
+        }
+
+        .form-section {
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            margin-bottom: 12px;
+            box-shadow: 0 1px 2px 0 rgba(60,64,67,0.3), 0 1px 3px 1px rgba(60,64,67,0.15);
+        }
+
+        .question-label {
+            font-size: 16px;
+            color: #202124;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+        }
+
+        .required {
+            color: #d93025;
+            margin-left: 4px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 14px;
+            border: none;
+            border-bottom: 1px solid #dadce0;
+            outline: none;
+            transition: border-color 0.2s;
+            font-family: 'Roboto', sans-serif;
+            background: transparent;
+        }
+
+        .form-input:focus {
+            border-bottom: 2px solid #4285f4;
+        }
+
+        .form-input::placeholder {
+            color: #80868b;
+        }
+
+        .info-badge {
+            display: inline-block;
+            background: #e8f0fe;
+            color: #1967d2;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            margin-top: 8px;
+            font-weight: 500;
+        }
+
+        .submit-section {
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 2px 0 rgba(60,64,67,0.3), 0 1px 3px 1px rgba(60,64,67,0.15);
+        }
+
+        .submit-btn {
+            background: #4285f4;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 14px;
+            font-weight: 500;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s, box-shadow 0.2s;
+            font-family: 'Google Sans', sans-serif;
+        }
+
+        .submit-btn:hover {
+            background: #1967d2;
+            box-shadow: 0 1px 2px 0 rgba(60,64,67,0.3), 0 2px 6px 2px rgba(60,64,67,0.15);
+        }
+
+        .submit-btn:disabled {
+            background: #dadce0;
+            cursor: not-allowed;
+        }
+
+        .clear-btn {
+            background: transparent;
+            color: #5f6368;
+            border: none;
+            padding: 12px 24px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            font-family: 'Google Sans', sans-serif;
+        }
+
+        .clear-btn:hover {
+            background: #f1f3f4;
+            border-radius: 4px;
+        }
+
+        .alert {
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .alert-success {
+            background: #e6f4ea;
+            color: #137333;
+            border-left: 4px solid #34a853;
+        }
+
+        .alert-error {
+            background: #fce8e6;
+            color: #c5221f;
+            border-left: 4px solid #ea4335;
+        }
+
+        .progress-bar {
+            height: 4px;
+            background: #e0e0e0;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #4285f4;
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        @media (max-width: 768px) {
+            .form-title {
+                font-size: 24px;
+            }
+            
+            .form-header, .form-section, .submit-section {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="progress-bar">
+        <div class="progress-fill" id="progressBar"></div>
+    </div>
+
+    <div class="form-container">
+        <div id="alertBox" class="alert"></div>
+
+        <div class="form-header">
+            <h1 class="form-title">Student Registration Form</h1>
+            <p class="form-description">
+                Please fill in your details carefully. All fields marked with <span style="color: #d93025;">*</span> are required.
+            </p>
+            <div class="info-badge">Semester: {{ semester }} | Branch: {{ branch }}</div>
+        </div>
+
+        <form id="registrationForm">
+            <div class="form-section">
+                <label class="question-label">
+                    Full Name <span class="required">*</span>
+                </label>
+                <input type="text" class="form-input" id="name" name="name" placeholder="Enter your full name" required>
+            </div>
+
+            <div class="form-section">
+                <label class="question-label">
+                    Roll Number <span class="required">*</span>
+                </label>
+                <input type="text" class="form-input" id="rollNumber" name="rollNumber" placeholder="e.g., 21A91A0501" required>
+            </div>
+
+            <div class="form-section">
+                <label class="question-label">
+                    Mobile Number <span class="required">*</span>
+                </label>
+                <input type="tel" class="form-input" id="mobile" name="mobile" placeholder="10-digit mobile number" pattern="[0-9]{10}" required>
+            </div>
+
+            <div class="form-section">
+                <label class="question-label">
+                    Email Address
+                </label>
+                <input type="email" class="form-input" id="email" name="email" placeholder="your.email@example.com">
+            </div>
+
+            <div class="submit-section">
+                <button type="button" class="clear-btn" onclick="clearForm()">Clear form</button>
+                <button type="submit" class="submit-btn" id="submitBtn">Submit</button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        const form = document.getElementById('registrationForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const alertBox = document.getElementById('alertBox');
+        const progressBar = document.getElementById('progressBar');
+
+        // Update progress bar based on form completion
+        const inputs = form.querySelectorAll('input[required]');
+        inputs.forEach(input => {
+            input.addEventListener('input', updateProgress);
+        });
+
+        function updateProgress() {
+            const filled = Array.from(inputs).filter(input => input.value.trim() !== '').length;
+            const progress = (filled / inputs.length) * 100;
+            progressBar.style.width = progress + '%';
+        }
+
+        function showAlert(message, type) {
+            alertBox.textContent = message;
+            alertBox.className = `alert alert-${type}`;
+            alertBox.style.display = 'block';
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            
+            if (type === 'success') {
+                setTimeout(() => {
+                    alertBox.style.display = 'none';
+                }, 5000);
+            }
+        }
+
+        function clearForm() {
+            if (confirm('Are you sure you want to clear all fields?')) {
+                form.reset();
+                updateProgress();
+            }
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Submitting...';
+            
+            const formData = {
+                name: document.getElementById('name').value,
+                roll_number: document.getElementById('rollNumber').value,
+                mobile: document.getElementById('mobile').value,
+                email: document.getElementById('email').value,
+                semester: '{{ semester }}',
+                branch: '{{ branch }}'
+            };
+            
+            try {
+                const response = await fetch('/students/submit-form', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'ngrok-skip-browser-warning': 'true'
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showAlert('✓ ' + result.message, 'success');
+                    form.reset();
+                    updateProgress();
+                } else {
+                    showAlert('✗ ' + result.message, 'error');
+                }
+            } catch (error) {
+                showAlert('✗ Network error. Please try again.', 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Submit';
+            }
+        });
+
+        // Initialize progress
+        updateProgress();
+    </script>
+</body>
+</html>

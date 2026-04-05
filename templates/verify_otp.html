@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify OTP - Student Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <div class="auth-container" style="max-width: 500px; margin: 3rem auto;">
+            <div class="card">
+                <h2 style="text-align: center; margin-bottom: 0.5rem;">
+                    <i class="fas fa-shield-alt"></i> Verify OTP
+                </h2>
+                <p style="text-align: center; color: var(--text-secondary); margin-bottom: 1rem;">
+                    We've sent a 6-digit OTP to<br><strong>{{ email }}</strong>
+                </p>
+                
+                <div id="timer" style="text-align: center; margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--primary);">
+                    <i class="fas fa-clock"></i> OTP expires in: <span id="countdown">10:00</span>
+                </div>
+                
+                <form id="verifyOtpForm">
+                    <div class="form-group">
+                        <label class="form-label">Enter OTP</label>
+                        <input type="text" class="form-control" id="otp" placeholder="Enter 6-digit OTP" maxlength="6" pattern="[0-9]{6}" required style="text-align: center; font-size: 1.5rem; letter-spacing: 0.5rem;">
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary btn-block">
+                        <i class="fas fa-check"></i> Verify OTP
+                    </button>
+                </form>
+                
+                <div style="text-align: center; margin-top: 1.5rem;">
+                    <button id="resendBtn" class="btn btn-secondary" style="display: inline-block;">
+                        <i class="fas fa-redo"></i> Resend OTP
+                    </button>
+                </div>
+                
+                <div style="text-align: center; margin-top: 1rem;">
+                    <a href="{{ url_for('auth.forgot_password_page') }}" style="color: var(--primary); text-decoration: none;">
+                        <i class="fas fa-arrow-left"></i> Back
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        const email = "{{ email }}";
+        const userType = "{{ user_type }}";
+        
+        // Countdown timer (10 minutes)
+        let timeLeft = 600; // 10 minutes in seconds
+        const countdownElement = document.getElementById('countdown');
+        
+        const timer = setInterval(() => {
+            timeLeft--;
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            countdownElement.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            
+            if (timeLeft <= 0) {
+                clearInterval(timer);
+                countdownElement.textContent = 'Expired';
+                countdownElement.style.color = 'var(--danger)';
+                showNotification('OTP has expired. Please request a new one.', 'error');
+            }
+        }, 1000);
+        
+        // Verify OTP
+        document.getElementById('verifyOtpForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const otp = document.getElementById('otp').value;
+            
+            if (otp.length !== 6) {
+                showNotification('Please enter a valid 6-digit OTP', 'error');
+                return;
+            }
+            
+            const result = await apiCall('/auth/verify-otp', 'POST', {
+                email: email,
+                otp: otp,
+                user_type: userType
+            });
+            
+            if (result.success) {
+                showNotification(result.message, 'success');
+                clearInterval(timer);
+                // Redirect to reset password page
+                setTimeout(() => {
+                    window.location.href = `/auth/reset-password?email=${encodeURIComponent(email)}&user_type=${userType}`;
+                }, 1500);
+            } else {
+                showNotification(result.message, 'error');
+            }
+        });
+        
+        // Resend OTP
+        document.getElementById('resendBtn').addEventListener('click', async function() {
+            const result = await apiCall('/auth/send-otp', 'POST', {
+                email: email,
+                user_type: userType
+            });
+            
+            if (result.success) {
+                showNotification('OTP resent successfully!', 'success');
+                // Reset timer
+                timeLeft = 600;
+                countdownElement.style.color = 'var(--primary)';
+            } else {
+                showNotification(result.message, 'error');
+            }
+        });
+    </script>
+</body>
+</html>

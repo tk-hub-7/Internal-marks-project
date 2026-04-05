@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div style="background: var(--bg-secondary); padding: 1.5rem 0; border-bottom: 2px solid rgba(0, 242, 254, 0.3); margin-bottom: 2rem;">
+        <div class="container">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+                <div>
+                    <h3 style="margin: 0; background: var(--success-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                        <i class="fas fa-user-graduate"></i> Student Dashboard
+                    </h3>
+                    <p style="margin: 0.5rem 0 0 0; color: var(--text-secondary);">Welcome, {{ student_name }}!</p>
+                </div>
+                <a href="{{ url_for('auth.logout') }}" class="btn btn-danger btn-sm">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="container">
+        <div class="row">
+            <div class="col-4">
+                <div class="card glow-on-hover" style="cursor: pointer;" onclick="window.location.href='{{ url_for('marks.student_view_marks') }}'">
+                    <div style="text-align: center;">
+                        <div style="width: 60px; height: 60px; margin: 0 auto 1rem; background: var(--primary-gradient); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: white;">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <h4>View Marks</h4>
+                        <p style="color: var(--text-secondary); font-size: 0.9rem;">Check your exam marks</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-4">
+                <div class="card glow-on-hover" style="cursor: pointer;" onclick="window.location.href='{{ url_for('attendance.student_enter_code_page') }}'">
+                    <div style="text-align: center;">
+                        <div style="width: 60px; height: 60px; margin: 0 auto 1rem; background: var(--warning-gradient); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: white;">
+                            <i class="fas fa-keyboard"></i>
+                        </div>
+                        <h4>Mark Attendance</h4>
+                        <p style="color: var(--text-secondary); font-size: 0.9rem;">Enter attendance code provided by faculty</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-4">
+                <div class="card glow-on-hover" style="cursor: pointer;" onclick="window.location.href='{{ url_for('attendance.student_view_attendance') }}'">
+                    <div style="text-align: center;">
+                        <div style="width: 60px; height: 60px; margin: 0 auto 1rem; background: var(--primary-gradient); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: white;">
+                            <i class="fas fa-calendar-check"></i>
+                        </div>
+                        <h4>View Attendance</h4>
+                        <p style="color: var(--text-secondary); font-size: 0.9rem;">Check your attendance records</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

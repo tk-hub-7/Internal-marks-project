@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Login</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="auth-container" style="min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem;">
+        <div class="card fade-in" style="max-width: 450px; width: 100%;">
+            <a href="{{ url_for('index') }}" style="color: var(--text-secondary); text-decoration: none; display: inline-block; margin-bottom: 1rem;">
+                <i class="fas fa-arrow-left"></i> Back to Home
+            </a>
+            <div style="text-align: center; margin-bottom: 2rem;">
+                <div style="width: 80px; height: 80px; margin: 0 auto 1rem; background: var(--success-gradient); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2rem; color: white;">
+                    <i class="fas fa-user-graduate"></i>
+                </div>
+                <h2>Student Login</h2>
+                <p style="color: var(--text-secondary);">Enter your roll number and captcha</p>
+            </div>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label class="form-label"><i class="fas fa-id-card"></i> Roll Number</label>
+                    <input type="text" class="form-control" id="rollNumber" placeholder="Enter your roll number" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label"><i class="fas fa-shield-alt"></i> Captcha</label>
+                    <div style="background: rgba(255, 255, 255, 0.05); padding: 1rem; border-radius: var(--radius-md); margin-bottom: 0.5rem; text-align: center;">
+                        <div id="captchaDisplay" style="font-size: 2rem; font-weight: 700; letter-spacing: 0.5rem; color: var(--primary-color); font-family: monospace;">
+                            {{ captcha }}
+                        </div>
+                        <button type="button" onclick="refreshCaptcha()" class="btn btn-sm" style="margin-top: 0.5rem; background: transparent; color: var(--text-secondary);">
+                            <i class="fas fa-sync-alt"></i> Refresh
+                        </button>
+                    </div>
+                    <input type="text" class="form-control" id="captcha" placeholder="Enter captcha" required>
+                </div>
+                <button type="submit" class="btn btn-success btn-block btn-lg">
+                    <i class="fas fa-sign-in-alt"></i> Login
+                </button>
+            </form>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        function refreshCaptcha() {
+            window.location.reload();
+        }
+        
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const rollNumber = document.getElementById('rollNumber').value;
+            const captcha = document.getElementById('captcha').value;
+            
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Logging in...';
+            
+            const result = await apiCall('/auth/student/login', 'POST', { roll_number: rollNumber, captcha });
+            
+            if (result.success) {
+                showAlert(result.message, 'success');
+                setTimeout(() => window.location.href = result.redirect, 1000);
+            } else {
+                showAlert(result.message, 'error');
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Login';
+                refreshCaptcha();
+            }
+        });
+    </script>
+</body>
+</html>

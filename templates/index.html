@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KU COLLEGE OF ENGINEERING AND TECHNOLOGY, WARANGAL</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 2rem 0;
+        }
+
+        .hero-content {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .hero-title {
+            font-size: 4rem;
+            font-weight: 800;
+            margin-bottom: 1.5rem;
+            animation: slideUp 0.8s ease;
+        }
+
+        .hero-subtitle {
+            font-size: 1.5rem;
+            color: var(--text-secondary);
+            margin-bottom: 3rem;
+            animation: slideUp 0.8s ease 0.2s backwards;
+        }
+
+        .portal-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            margin-top: 3rem;
+            animation: slideUp 0.8s ease 0.4s backwards;
+        }
+
+        .portal-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-xl);
+            padding: 2.5rem;
+            text-align: center;
+            transition: all var(--transition-normal);
+            border: 2px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .portal-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: var(--primary-gradient);
+            transform: scaleX(0);
+            transition: transform var(--transition-normal);
+        }
+
+        .portal-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .portal-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--primary-color);
+            box-shadow: 0 20px 40px rgba(102, 126, 234, 0.3);
+        }
+
+        .portal-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 1.5rem;
+            background: var(--primary-gradient);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: white;
+            transition: all var(--transition-normal);
+        }
+
+        .portal-card:hover .portal-icon {
+            transform: scale(1.1) rotate(5deg);
+        }
+
+        .portal-card.faculty .portal-icon {
+            background: var(--primary-gradient);
+        }
+
+        .portal-card.student .portal-icon {
+            background: var(--success-gradient);
+        }
+
+        .portal-card.attendance .portal-icon {
+            background: var(--warning-gradient);
+        }
+
+        .portal-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+        }
+
+        .portal-description {
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+            font-size: 0.95rem;
+        }
+
+        .portal-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .floating-shapes {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .shape {
+            position: absolute;
+            border-radius: 50%;
+            opacity: 0.1;
+            animation: float 20s infinite ease-in-out;
+        }
+
+        .shape:nth-child(1) {
+            width: 300px;
+            height: 300px;
+            background: var(--primary-gradient);
+            top: 10%;
+            left: 10%;
+            animation-delay: 0s;
+        }
+
+        .shape:nth-child(2) {
+            width: 200px;
+            height: 200px;
+            background: var(--secondary-gradient);
+            top: 60%;
+            right: 10%;
+            animation-delay: 5s;
+        }
+
+        .shape:nth-child(3) {
+            width: 250px;
+            height: 250px;
+            background: var(--success-gradient);
+            bottom: 10%;
+            left: 50%;
+            animation-delay: 10s;
+        }
+
+        @keyframes float {
+            0%, 100% {
+                transform: translate(0, 0) scale(1);
+            }
+            33% {
+                transform: translate(50px, -50px) scale(1.1);
+            }
+            66% {
+                transform: translate(-50px, 50px) scale(0.9);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .hero-title {
+                font-size: 2.5rem;
+            }
+
+            .hero-subtitle {
+                font-size: 1.2rem;
+            }
+
+            .portal-grid {
+                grid-template-columns: 1fr;
+                gap: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="floating-shapes">
+        <div class="shape"></div>
+        <div class="shape"></div>
+        <div class="shape"></div>
+    </div>
+
+    <div class="hero">
+        <div class="container">
+            <div class="hero-content">
+                <h1 class="hero-title" style="font-size: 2.5rem; line-height: 1.2;">
+                    KU COLLEGE OF ENGINEERING AND TECHNOLOGY<br>
+                    <span style="font-size: 2rem;">WARANGAL</span>
+                </h1>
+                <p class="hero-subtitle">
+                    <i class="fas fa-graduation-cap"></i>
+                    Comprehensive platform for managing students, attendance, and academic records
+                </p>
+
+                <div class="portal-grid">
+                    <!-- Faculty Portal -->
+                    <div class="portal-card faculty glow-on-hover">
+                        <div class="portal-icon">
+                            <i class="fas fa-chalkboard-teacher"></i>
+                        </div>
+                        <h3 class="portal-title">Faculty Portal</h3>
+                        <p class="portal-description">
+                            Manage students, subjects, marks, and attendance records
+                        </p>
+                        <div class="portal-actions">
+                            <a href="{{ url_for('auth.faculty_login') }}" class="btn btn-primary">
+                                <i class="fas fa-sign-in-alt"></i> Login
+                            </a>
+                            <a href="{{ url_for('auth.faculty_register') }}" class="btn btn-outline">
+                                <i class="fas fa-user-plus"></i> Register
+                            </a>
+                            <a href="{{ url_for('auth.faculty_forgot_password') }}" class="btn btn-sm" style="background: transparent; color: var(--text-secondary); font-size: 0.85rem;">
+                                <i class="fas fa-key"></i> Forgot Password?
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Student Portal -->
+                    <div class="portal-card student glow-on-hover">
+                        <div class="portal-icon">
+                            <i class="fas fa-user-graduate"></i>
+                        </div>
+                        <h3 class="portal-title">Student Portal</h3>
+                        <p class="portal-description">
+                            Access your attendance and academic information
+                        </p>
+                        <div class="portal-actions">
+                            <a href="{{ url_for('auth.student_login') }}" class="btn btn-success">
+                                <i class="fas fa-sign-in-alt"></i> Login
+                            </a>
+                            <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.5rem;">
+                                <i class="fas fa-info-circle"></i> Login with Roll Number
+                            </p>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div style="margin-top: 4rem; padding: 2rem; background: rgba(255, 255, 255, 0.03); border-radius: var(--radius-lg); border: 1px solid rgba(255, 255, 255, 0.1);">
+                    <h4 style="color: var(--text-primary); margin-bottom: 1rem;">
+                        <i class="fas fa-star"></i> Key Features
+                    </h4>
+                    <div class="row" style="text-align: left;">
+                        <div class="col-4">
+                            <p style="color: var(--text-secondary);">
+                                <i class="fas fa-check-circle" style="color: var(--success-color);"></i>
+                                Student & Subject Management
+                            </p>
+                        </div>
+                        <div class="col-4">
+                            <p style="color: var(--text-secondary);">
+                                <i class="fas fa-check-circle" style="color: var(--success-color);"></i>
+                                Biometric Attendance Tracking
+                            </p>
+                        </div>
+                        <div class="col-4">
+                            <p style="color: var(--text-secondary);">
+                                <i class="fas fa-check-circle" style="color: var(--success-color);"></i>
+                                Marks Entry & Reports
+                            </p>
+                        </div>
+                        <div class="col-4">
+                            <p style="color: var(--text-secondary);">
+                                <i class="fas fa-check-circle" style="color: var(--success-color);"></i>
+                                Data Visualization Dashboards
+                            </p>
+                        </div>
+                        <div class="col-4">
+                            <p style="color: var(--text-secondary);">
+                                <i class="fas fa-check-circle" style="color: var(--success-color);"></i>
+                                Excel Report Generation
+                            </p>
+                        </div>
+                        <div class="col-4">
+                            <p style="color: var(--text-secondary);">
+                                <i class="fas fa-check-circle" style="color: var(--success-color);"></i>
+                                Secure OTP Authentication
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

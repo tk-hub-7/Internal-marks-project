@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mark Attendance</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Face API -->
+    <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    <style>
+        .camera-container {
+            position: relative;
+            max-width: 640px;
+            margin: 0 auto;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        
+        #video {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        
+        #canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+        
+        .camera-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 300px;
+            height: 400px;
+            border: 3px solid rgba(0, 242, 254, 0.8);
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            pointer-events: none;
+            box-shadow: 0 0 20px rgba(0, 242, 254, 0.5);
+        }
+        
+        .instruction-box {
+            background: var(--bg-secondary);
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            border-left: 4px solid var(--success);
+        }
+        
+        .status-message {
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            text-align: center;
+        }
+        
+        .status-success {
+            background: rgba(0, 242, 254, 0.1);
+            border: 1px solid var(--primary);
+            color: var(--primary);
+        }
+        
+        .status-error {
+            background: rgba(255, 71, 87, 0.1);
+            border: 1px solid var(--danger);
+            color: var(--danger);
+        }
+        
+        .status-warning {
+            background: rgba(255, 193, 7, 0.1);
+            border: 1px solid #ffc107;
+            color: #ffc107;
+        }
+        
+        .scan-btn {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: var(--success-gradient);
+            border: 4px solid white;
+            cursor: pointer;
+            transition: transform 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 1.5rem auto;
+            font-size: 2rem;
+            color: white;
+        }
+        
+        .scan-btn:hover {
+            transform: scale(1.1);
+        }
+        
+        .scan-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .scan-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <div style="background: var(--bg-secondary); padding: 1.5rem 0; border-bottom: 2px solid rgba(0, 242, 254, 0.3); margin-bottom: 2rem;">
+        <div class="container">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+                <div>
+                    <h3 style="margin: 0; background: var(--success-gradient); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">
+                        <i class="fas fa-fingerprint"></i> Mark Attendance
+                    </h3>
+                    <p style="margin: 0.5rem 0 0 0; color: var(--text-secondary);">Scan your face to mark today's attendance</p>
+                </div>
+                <div>
+                    <a href="{{ url_for('student_dashboard') }}" class="btn btn-secondary btn-sm" style="margin-right: 0.5rem;">
+                        <i class="fas fa-arrow-left"></i> Back
+                    </a>
+                    <a href="{{ url_for('auth.logout') }}" class="btn btn-danger btn-sm">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="container">
+        <div class="card">
+            <div class="instruction-box">
+                <h4 style="margin-top: 0;"><i class="fas fa-info-circle"></i> Instructions</h4>
+                <ul style="margin-bottom: 0; padding-left: 1.5rem;">
+                    <li>Position your face within the oval guide</li>
+                    <li>Ensure good lighting on your face and eyes</li>
+                    <li>Look directly at the camera</li>
+                    <li>Wait for biometric detection (green box will appear)</li>
+                    <li>Click the scan button to verify and mark attendance</li>
+                    <li>Your biometric data will be matched with registered data</li>
+                </ul>
+            </div>
+            
+            <div id="loadingMessage" class="status-message status-warning">
+                <i class="fas fa-spinner fa-spin"></i> Loading face detection models...
+            </div>
+            
+            <div class="camera-container" style="display: none;" id="cameraContainer">
+                <video id="video" autoplay playsinline></video>
+                <div class="camera-overlay"></div>
+                <canvas id="canvas"></canvas>
+            </div>
+            
+            <div style="text-align: center; margin-top: 1.5rem;">
+                <div class="scan-btn" id="scanBtn" onclick="markAttendance()" disabled>
+                    <i class="fas fa-fingerprint"></i>
+                </div>
+                <p style="color: var(--text-secondary); margin-top: 0.5rem; font-size: 0.9rem;">
+                    <span id="btnLabel">Waiting for face detection...</span>
+                </p>
+            </div>
+            
+            <div id="statusMessage" class="status-message" style="display: none;"></div>
+        </div>
+    </div>
+    
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        let video = document.getElementById('video');
+        let canvas = document.getElementById('canvas');
+        let scanBtn = document.getElementById('scanBtn');
+        let statusMessage = document.getElementById('statusMessage');
+        let loadingMessage = document.getElementById('loadingMessage');
+        let cameraContainer = document.getElementById('cameraContainer');
+        let modelsLoaded = false;
+        let faceDetected = false;
+        let currentDescriptor = null;
+        
+        // Load face-api models
+        async function loadModels() {
+            try {
+                const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model';
+                await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
+                await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
+                await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
+                modelsLoaded = true;
+                loadingMessage.style.display = 'none';
+                startCamera();
+            } catch (err) {
+                console.error('Error loading models:', err);
+                loadingMessage.textContent = 'Error loading models. Using simplified detection...';
+                // Fallback: allow basic functionality
+                modelsLoaded = true;
+                loadingMessage.style.display = 'none';
+                startCamera();
+            }
+        }
+        
+        // Start camera
+        async function startCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        width: { ideal: 640 },
+                        height: { ideal: 480 },
+                        facingMode: 'user'
+                    } 
+                });
+                video.srcObject = stream;
+                cameraContainer.style.display = 'block';
+                
+                video.addEventListener('play', () => {
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                    detectFace();
+                });
+                
+                showStatus('Camera started. Position your face for detection.', 'success');
+            } catch (err) {
+                console.error('Error accessing camera:', err);
+                showStatus('Error: Could not access camera. Please allow camera permissions.', 'error');
+            }
+        }
+        
+        // Detect face continuously
+        async function detectFace() {
+            if (!modelsLoaded) return;
+            
+            const detections = await faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions())
+                .withFaceLandmarks()
+                .withFaceDescriptors();
+            
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const btnLabel = document.getElementById('btnLabel');
+            
+            if (detections.length > 0) {
+                // Draw detection box
+                faceapi.draw.drawDetections(canvas, detections);
+                faceDetected = true;
+                currentDescriptor = Array.from(detections[0].descriptor);
+                scanBtn.disabled = false;
+                scanBtn.style.opacity = '1';
+                btnLabel.textContent = '✓ Face detected! Click to mark attendance';
+                btnLabel.style.color = 'var(--success)';
+            } else {
+                faceDetected = false;
+                currentDescriptor = null;
+                scanBtn.disabled = true;
+                scanBtn.style.opacity = '0.5';
+                btnLabel.textContent = 'Waiting for face detection...';
+                btnLabel.style.color = 'var(--text-secondary)';
+            }
+            
+            setTimeout(() => detectFace(), 100);
+        }
+        
+        async function markAttendance() {
+            if (!faceDetected || !currentDescriptor) {
+                showStatus('No face detected. Please position your face properly.', 'error');
+                return;
+            }
+            
+            scanBtn.disabled = true;
+            scanBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            showStatus('Verifying face against registered data...', 'warning');
+            
+            try {
+                const response = await fetch('/attendance/student/verify-and-mark', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        face_descriptor: currentDescriptor
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    const matchInfo = data.distance ? ` Match score: ${(1 - data.distance).toFixed(2)}` : '';
+                    showStatus('✓ ' + data.message + matchInfo, 'success');
+                    scanBtn.style.display = 'none';
+                    
+                    // Redirect to dashboard after 3 seconds
+                    setTimeout(() => {
+                        window.location.href = '{{ url_for("student_dashboard") }}';
+                    }, 3000);
+                } else {
+                    // Face verification failed
+                    if (data.match === false) {
+                        showStatus('❌ ' + data.message + ' Please try again or contact admin if this persists.', 'error');
+                    } else {
+                        showStatus('Error: ' + data.message, 'error');
+                    }
+                    scanBtn.disabled = false;
+                    scanBtn.innerHTML = '<i class="fas fa-fingerprint"></i>';
+                }
+            } catch (error) {
+                console.error('Error marking attendance:', error);
+                showStatus('Error marking attendance. Please try again.', 'error');
+                scanBtn.disabled = false;
+                scanBtn.innerHTML = '<i class="fas fa-fingerprint"></i>';
+            }
+        }
+        
+        function showStatus(message, type) {
+            statusMessage.textContent = message;
+            statusMessage.className = 'status-message status-' + type;
+            statusMessage.style.display = 'block';
+        }
+        
+        // Load models on page load
+        loadModels();
+    </script>
+</body>
+</html>

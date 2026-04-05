@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div style="background: var(--bg-secondary); padding: 1.5rem 0; border-bottom: 2px solid rgba(79, 172, 254, 0.3); margin-bottom: 2rem;">
+        <div class="container">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+                <div>
+                    <h3 style="margin: 0; background: var(--primary-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                        <i class="fas fa-chart-pie"></i> Data Dashboard
+                    </h3>
+                </div>
+                <div>
+                    <a href="{{ url_for('faculty_dashboard') }}" class="btn btn-secondary btn-sm" style="margin-right: 0.5rem;">
+                        <i class="fas fa-arrow-left"></i> Back to Dashboard
+                    </a>
+                    <a href="{{ url_for('auth.logout') }}" class="btn btn-danger btn-sm">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="container">
+        <div class="card">
+            <h4><i class="fas fa-chart-line"></i> Visualize Data</h4>
+            <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">Generate charts and visualizations for student performance and attendance</p>
+            
+            <!-- Subject Filter Section -->
+            <div style="background: rgba(0, 242, 254, 0.05); padding: 1.5rem; border-radius: 8px;">
+                <h5 style="margin-bottom: 1rem;"><i class="fas fa-book"></i> Subject Analysis</h5>
+                <div class="row">
+                    <div class="col-2">
+                        <div class="form-group">
+                            <label class="form-label">Analysis Type</label>
+                            <select class="form-control" id="analysisType">
+                                <option value="marks">Marks</option>
+                                <option value="attendance">Attendance</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-2">
+                        <div class="form-group">
+                            <label class="form-label">Branch</label>
+                            <select class="form-control" id="subjectBranch" onchange="loadSubjects()">
+                                <option value="">Select Branch</option>
+                                <option value="CSE">CSE</option>
+                                <option value="ECE">ECE</option>
+                                <option value="EEE">EEE</option>
+                                <option value="MECH">MECH</option>
+                                <option value="CIVIL">CIVIL</option>
+                                <option value="IT">IT</option>
+                                <option value="CSD">CSD</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-2">
+                        <div class="form-group">
+                            <label class="form-label">Semester</label>
+                            <select class="form-control" id="subjectSemester" onchange="loadSubjects()">
+                                <option value="">Select Semester</option>
+                                <option value="1-1">1-1</option>
+                                <option value="1-2">1-2</option>
+                                <option value="2-1">2-1</option>
+                                <option value="2-2">2-2</option>
+                                <option value="3-1">3-1</option>
+                                <option value="3-2">3-2</option>
+                                <option value="4-1">4-1</option>
+                                <option value="4-2">4-2</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="form-group">
+                            <label class="form-label">Subject</label>
+                            <select class="form-control" id="subjectName">
+                                <option value="">Select branch and semester first</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="form-group">
+                            <label class="form-label">Chart Type</label>
+                            <select class="form-control" id="subjectChartType">
+                                <option value="bar">Bar Chart</option>
+                                <option value="pie">Pie Chart</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <button onclick="generateSubjectChart()" class="btn btn-primary">
+                    <i class="fas fa-chart-bar"></i> Generate Analysis
+                </button>
+            </div>
+        </div>
+        <div id="chartsContainer" style="margin-top: 2rem;"></div>
+    </div>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        // Load subjects based on branch and semester
+        async function loadSubjects() {
+            const branch = document.getElementById('subjectBranch').value;
+            const semester = document.getElementById('subjectSemester').value;
+            const subjectSelect = document.getElementById('subjectName');
+            
+            // Clear existing options
+            subjectSelect.innerHTML = '<option value="">Loading...</option>';
+            
+            if (!branch || !semester) {
+                subjectSelect.innerHTML = '<option value="">Select branch and semester first</option>';
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/subjects/get-by-filter?branch=${branch}&semester=${semester}`);
+                const data = await response.json();
+                
+                if (data.success && data.subjects.length > 0) {
+                    subjectSelect.innerHTML = '<option value="">Select Subject</option>';
+                    data.subjects.forEach(subject => {
+                        const option = document.createElement('option');
+                        option.value = subject.subject_code;
+                        option.textContent = `${subject.subject_code} - ${subject.subject_name}`;
+                        subjectSelect.appendChild(option);
+                    });
+                } else {
+                    subjectSelect.innerHTML = '<option value="">No subjects found</option>';
+                }
+            } catch (error) {
+                console.error('Error loading subjects:', error);
+                subjectSelect.innerHTML = '<option value="">Error loading subjects</option>';
+            }
+        }
+        
+        // Subject Analysis Function
+        async function generateSubjectChart() {
+            const analysisType = document.getElementById('analysisType').value;
+            const branch = document.getElementById('subjectBranch').value;
+            const semester = document.getElementById('subjectSemester').value;
+            const subject = document.getElementById('subjectName').value;
+            const chartType = document.getElementById('subjectChartType').value;
+            
+            if (!branch || !semester || !subject) {
+                alert('Please fill in all subject analysis fields');
+                return;
+            }
+            
+            const result = await apiCall('/dashboard/visualize', 'POST', {
+                filter_type: 'subject',
+                filter_value: subject,
+                analysis_type: analysisType,
+                branch: branch,
+                semester: semester,
+                chart_type: chartType
+            });
+            
+            if (result.success) {
+                displayCharts(result.charts);
+            }
+        }
+        
+        // Marks & Attendance Filter Options Update
+        function updateFilterOptions() {
+            const filterType = document.getElementById('filterType').value;
+            const filterValueSelect = document.getElementById('filterValue');
+            const secondaryBranchCol = document.getElementById('secondaryBranchCol');
+            const secondarySemesterCol = document.getElementById('secondarySemesterCol');
+            
+            // Clear existing options
+            filterValueSelect.innerHTML = '<option value="">Select value</option>';
+            
+            // Show/hide secondary filters based on filter type
+            if (filterType === 'marks' || filterType === 'attendance') {
+                secondaryBranchCol.style.display = 'block';
+                secondarySemesterCol.style.display = 'block';
+            } else {
+                secondaryBranchCol.style.display = 'none';
+                secondarySemesterCol.style.display = 'none';
+            }
+            
+            if (filterType === 'semester') {
+                // Add semester options
+                const semesters = ['1-1', '1-2', '2-1', '2-2', '3-1', '3-2', '4-1', '4-2'];
+                semesters.forEach(sem => {
+                    const option = document.createElement('option');
+                    option.value = sem;
+                    option.textContent = sem;
+                    filterValueSelect.appendChild(option);
+                });
+            } else if (filterType === 'branch') {
+                // Add branch options
+                const branches = [
+                    {value: 'CSE', text: 'CSE'},
+                    {value: 'ECE', text: 'ECE'},
+                    {value: 'EEE', text: 'EEE'},
+                    {value: 'MECH', text: 'MECH'},
+                    {value: 'CIVIL', text: 'CIVIL'},
+                    {value: 'IT', text: 'IT'},
+                    {value: 'CSD', text: 'CSD'}
+                ];
+                branches.forEach(branch => {
+                    const option = document.createElement('option');
+                    option.value = branch.value;
+                    option.textContent = branch.text;
+                    filterValueSelect.appendChild(option);
+                });
+            } else if (filterType === 'marks') {
+                // Add marks range options
+                const marksRanges = [
+                    {value: '0-40', text: '0-40 (Fail)'},
+                    {value: '40-60', text: '40-60 (Pass)'},
+                    {value: '60-75', text: '60-75 (First Class)'},
+                    {value: '75-90', text: '75-90 (Distinction)'},
+                    {value: '90-100', text: '90-100 (Outstanding)'}
+                ];
+                marksRanges.forEach(range => {
+                    const option = document.createElement('option');
+                    option.value = range.value;
+                    option.textContent = range.text;
+                    filterValueSelect.appendChild(option);
+                });
+            } else if (filterType === 'attendance') {
+                // Add attendance percentage options
+                const attendanceRanges = [
+                    {value: '0-50', text: '0-50% (Poor)'},
+                    {value: '50-75', text: '50-75% (Average)'},
+                    {value: '75-85', text: '75-85% (Good)'},
+                    {value: '85-95', text: '85-95% (Very Good)'},
+                    {value: '95-100', text: '95-100% (Excellent)'}
+                ];
+                attendanceRanges.forEach(range => {
+                    const option = document.createElement('option');
+                    option.value = range.value;
+                    option.textContent = range.text;
+                    filterValueSelect.appendChild(option);
+                });
+            }
+        }
+        
+        // Marks & Attendance Analysis Function
+        async function generateCharts() {
+            const filterType = document.getElementById('filterType').value;
+            const filterValue = document.getElementById('filterValue').value;
+            const chartType = document.getElementById('chartType').value;
+            
+            if (!filterType || !filterValue) {
+                alert('Please select filter type and value');
+                return;
+            }
+            
+            // Prepare request data
+            const requestData = {
+                filter_type: filterType,
+                filter_value: filterValue,
+                chart_type: chartType
+            };
+            
+            // Add secondary filters if applicable
+            if (filterType === 'marks' || filterType === 'attendance') {
+                const secondaryBranch = document.getElementById('secondaryBranch').value;
+                const secondarySemester = document.getElementById('secondarySemester').value;
+                
+                if (!secondaryBranch || !secondarySemester) {
+                    alert('Please select both branch and semester');
+                    return;
+                }
+                
+                requestData.branch = secondaryBranch;
+                requestData.semester = secondarySemester;
+            }
+            
+            const result = await apiCall('/dashboard/visualize', 'POST', requestData);
+            
+            if (result.success) {
+                displayCharts(result.charts);
+            }
+        }
+        
+        function displayCharts(charts) {
+            const container = document.getElementById('chartsContainer');
+            if (!charts || charts.length === 0) {
+                container.innerHTML = '<div class="card"><p style="text-align: center; color: var(--text-secondary);">No data available for visualization</p></div>';
+                return;
+            }
+            
+            let html = '';
+            charts.forEach((chart, index) => {
+                html += `<div class="card">
+                    <h4>${chart.title}</h4>
+                    <img src="data:image/png;base64,${chart.image}" style="max-width: 100%; border-radius: var(--radius-md); cursor: pointer;" 
+                         onclick="showChartInfo(${index})" 
+                         title="Click on the chart to view student details">
+                    <div style="margin-top: 1rem;">
+                        <p style="color: var(--text-secondary); text-align: center; font-size: 0.9rem;">
+                            <i class="fas fa-info-circle"></i> Click on a range below to view students
+                        </p>
+                        <div id="rangeButtons${index}" style="display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; margin-top: 1rem;">
+                        </div>
+                    </div>
+                    <div id="studentList${index}" style="margin-top: 1rem; display: none;"></div>
+                </div>`;
+            });
+            container.innerHTML = html;
+            
+            // Store charts data globally
+            window.chartsData = charts;
+            
+            // Create range buttons for each chart
+            charts.forEach((chart, index) => {
+                const rangeButtonsContainer = document.getElementById(`rangeButtons${index}`);
+                const ranges = Object.keys(chart.student_details);
+                
+                ranges.forEach(range => {
+                    const count = chart.student_details[range].length;
+                    const button = document.createElement('button');
+                    button.className = 'btn btn-secondary btn-sm';
+                    button.textContent = `${range} (${count} students)`;
+                    button.onclick = () => loadStudents(index, range);
+                    rangeButtonsContainer.appendChild(button);
+                });
+            });
+        }
+        
+        function showChartInfo(chartIndex) {
+            alert('Click on a range button below the chart to view students in that range.');
+        }
+        
+        function loadStudents(chartIndex, range) {
+            const chart = window.chartsData[chartIndex];
+            const students = chart.student_details[range];
+            const listContainer = document.getElementById(`studentList${chartIndex}`);
+            
+            if (!students || students.length === 0) {
+                listContainer.innerHTML = '<p style="text-align: center; color: var(--text-secondary);">No students in this range</p>';
+                listContainer.style.display = 'block';
+                return;
+            }
+            
+            let html = `<div style="background: rgba(0, 242, 254, 0.05); padding: 1rem; border-radius: 8px;">
+                <h5 style="margin-bottom: 1rem;">Students in Range: ${range}</h5>
+                <div style="overflow-x: auto;">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Roll Number</th>
+                                <th>Name</th>`;
+            
+            if (chart.analysis_type === 'marks') {
+                html += '<th>Marks (Out of 30)</th>';
+            } else {
+                html += '<th>Attendance</th><th>Percentage</th>';
+            }
+            
+            html += '</tr></thead><tbody>';
+            
+            students.forEach(student => {
+                html += `<tr>
+                    <td>${student.roll_number}</td>
+                    <td>${student.name}</td>`;
+                
+                if (chart.analysis_type === 'marks') {
+                    html += `<td>${student.marks}</td>`;
+                } else {
+                    html += `<td>${student.attendance}</td><td>${student.percentage}%</td>`;
+                }
+                
+                html += '</tr>';
+            });
+            
+            html += '</tbody></table></div></div>';
+            
+            listContainer.innerHTML = html;
+            listContainer.style.display = 'block';
+            
+            // Scroll to the student list
+            listContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    </script>
+</body>
+</html>

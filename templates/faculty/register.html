@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Faculty Registration</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="auth-container" style="min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem;">
+        <div class="card fade-in" style="max-width: 500px; width: 100%;">
+            <a href="{{ url_for('index') }}" style="color: var(--text-secondary); text-decoration: none; display: inline-block; margin-bottom: 1rem;">
+                <i class="fas fa-arrow-left"></i> Back
+            </a>
+            <div style="text-align: center; margin-bottom: 2rem;">
+                <div style="width: 80px; height: 80px; margin: 0 auto 1rem; background: var(--primary-gradient); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2rem; color: white;">
+                    <i class="fas fa-user-plus"></i>
+                </div>
+                <h2>Faculty Registration</h2>
+                <p style="color: var(--text-secondary);">Create your faculty account</p>
+            </div>
+            <form id="registerForm">
+                <div class="form-group">
+                    <label class="form-label"><i class="fas fa-user"></i> Full Name</label>
+                    <input type="text" class="form-control" id="name" placeholder="Enter your full name" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label"><i class="fas fa-phone"></i> Mobile Number</label>
+                    <input type="tel" class="form-control" id="mobile" placeholder="10-digit mobile number" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label"><i class="fas fa-envelope"></i> Email</label>
+                    <input type="email" class="form-control" id="email" placeholder="Enter your email" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label"><i class="fas fa-lock"></i> Password</label>
+                    <input type="password" class="form-control" id="password" placeholder="Create a strong password" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" style="color: var(--warning-color);"><i class="fas fa-user-shield"></i> Admin Secret Password</label>
+                    <input type="password" class="form-control" id="admin_password" placeholder="Enter admin secret key" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block btn-lg">
+                    <i class="fas fa-user-plus"></i> Register
+                </button>
+            </form>
+            <div style="margin-top: 1rem; text-align: center; padding-top: 1rem; border-top: 1px solid rgba(255, 255, 255, 0.1);">
+                <p style="color: var(--text-secondary);">Already have an account? <a href="{{ url_for('auth.faculty_login') }}" style="color: var(--primary-color); text-decoration: none; font-weight: 600;">Login here</a></p>
+            </div>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('name').value;
+            const mobile = document.getElementById('mobile').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const admin_password = document.getElementById('admin_password').value;
+            
+            if (!validateEmail(email)) {
+                showAlert('Please enter a valid email', 'error');
+                return;
+            }
+            if (!validateMobile(mobile)) {
+                showAlert('Please enter a valid 10-digit mobile number', 'error');
+                return;
+            }
+            
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Registering...';
+            
+            const result = await apiCall('/auth/faculty/register', 'POST', { name, mobile, email, password, admin_password });
+            
+            if (result.success) {
+                showAlert(result.message, 'success');
+                setTimeout(() => window.location.href = "{{ url_for('auth.faculty_login') }}", 1500);
+            } else {
+                showAlert(result.message, 'error');
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-user-plus"></i> Register';
+            }
+        });
+    </script>
+</body>
+</html>

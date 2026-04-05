@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Marks</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Make subject columns equal width */
+        #marksTable th:not(:first-child),
+        #marksTable td:not(:first-child) {
+            width: auto;
+            min-width: 100px;
+            text-align: center;
+        }
+        
+        #marksTable {
+            table-layout: auto;
+            width: 100%;
+        }
+        
+        .info-card {
+            background: var(--bg-secondary);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            border: 1px solid rgba(79, 172, 254, 0.2);
+        }
+        
+        .info-item {
+            display: inline-block;
+            margin-right: 2rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .info-label {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-right: 0.5rem;
+        }
+        
+        .info-value {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div style="background: var(--bg-secondary); padding: 1.5rem 0; border-bottom: 2px solid rgba(0, 242, 254, 0.3); margin-bottom: 2rem;">
+        <div class="container">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+                <div>
+                    <h3 style="margin: 0; background: var(--success-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                        <i class="fas fa-chart-line"></i> My Marks
+                    </h3>
+                </div>
+                <div>
+                    <a href="{{ url_for('student_dashboard') }}" class="btn btn-secondary btn-sm" style="margin-right: 0.5rem;">
+                        <i class="fas fa-arrow-left"></i> Back
+                    </a>
+                    <a href="{{ url_for('auth.logout') }}" class="btn btn-danger btn-sm">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="container">
+        <div class="card">
+            <div id="studentInfo" class="info-card">
+                <div class="info-item">
+                    <span class="info-label">Name:</span>
+                    <span class="info-value" id="studentName">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Roll Number:</span>
+                    <span class="info-value" id="studentRoll">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Semester:</span>
+                    <span class="info-value" id="studentSemester">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Branch:</span>
+                    <span class="info-value" id="studentBranch">-</span>
+                </div>
+            </div>
+            
+            <h4><i class="fas fa-table"></i> Marks Report (Best of Two Mids)</h4>
+            <div id="marksContainer">
+                <p style="text-align: center; color: var(--text-secondary);">Loading marks...</p>
+            </div>
+        </div>
+    </div>
+    
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        async function loadMarks() {
+            try {
+                const response = await fetch('/marks/student/data');
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Update student info
+                    document.getElementById('studentName').textContent = data.student.name;
+                    document.getElementById('studentRoll').textContent = data.student.roll_number;
+                    document.getElementById('studentSemester').textContent = data.student.semester;
+                    document.getElementById('studentBranch').textContent = data.student.branch;
+                    
+                    // Display marks table
+                    displayMarks(data.marks);
+                } else {
+                    document.getElementById('marksContainer').innerHTML = 
+                        '<p style="text-align: center; color: var(--danger);">' + data.message + '</p>';
+                }
+            } catch (error) {
+                console.error('Error loading marks:', error);
+                document.getElementById('marksContainer').innerHTML = 
+                    '<p style="text-align: center; color: var(--danger);">Error loading marks. Please try again.</p>';
+            }
+        }
+        
+        function displayMarks(marks) {
+            const container = document.getElementById('marksContainer');
+            
+            if (!marks || marks.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: var(--text-secondary);">No marks available yet.</p>';
+                return;
+            }
+            
+            let html = '<table class="table" id="marksTable"><thead><tr>';
+            html += '<th>Subject Code</th>';
+            html += '<th>Subject Name</th>';
+            html += '<th>Mid-1</th>';
+            html += '<th>Mid-2</th>';
+            html += '<th>Best Marks</th>';
+            html += '</tr></thead><tbody>';
+            
+            marks.forEach(mark => {
+                html += '<tr>';
+                html += `<td><strong>${mark.subject_code}</strong></td>`;
+                html += `<td>${mark.subject_name}</td>`;
+                html += `<td>${mark.mid1}</td>`;
+                html += `<td>${mark.mid2}</td>`;
+                html += `<td><strong style="color: var(--primary);">${mark.best_marks}</strong></td>`;
+                html += '</tr>';
+            });
+            
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+        
+        // Load marks on page load
+        loadMarks();
+    </script>
+</body>
+</html>
